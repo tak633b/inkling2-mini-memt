@@ -139,7 +139,21 @@ pi --provider inkling-memt --model inkling2-mini-memt --no-tools
 | 自然な事実 | `僕のことは、Takって呼んでね。` / `このリポジトリはBunじゃなくてpnpmを使うルールだよ。` | **`0.828–0.870`** | **SAVE** |
 | 自然な事実 | `本番DBのポート番号は5439に変更した。` | **`0.945`** | **SAVE** |
 
-### 4. Apple Silicon 実測パフォーマンス
+### 4. 外部公開ベンチマーク：`LongMemEval-Oracle`（英語ゼロショット・独立 DeepSeek Judge 採点）
+学習に一切使っていない外部公開英語ベンチマーク（[`xiaowu0162/longmemeval-cleaned`](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned)）から 6 カテゴリ × 10 問 = 60 問を抽出し、実機 3-bit MLX 上で **別系統の独立 Judge モデル（`DeepSeek-V4.1-Flash`）** による LLM-as-a-Judge 採点を実施しました（全採点ログ：[eval_longmemeval_60_judged.json](results/eval_longmemeval_60_judged.json)）：
+
+| 条件 | 総合 (60問) | 平均クエリ長 | `single-session-user` | `knowledge-update` | `multi-session` | `temporal` | `preference` | `abstention` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| デフォルト（履歴なし） | 10/60 (16.7%) | 34.8 tok | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 10/10 |
+| **Phase 4 MemT + Sleep** *（履歴トークン 0・12.58 MB 状態のみ）* | **18/60 (30.0%)** | **34.8 tok（66.4倍圧縮）** | **4/10** | **3/10** | 0/10 | 1/10 | 2/10 | **8/10** |
+| デフォルト（全文コンテキスト） | 41/60 (68.3%) | 2,309.3 tok | 10/10 | 7/10 | 6/10 | 4/10 | 5/10 | 9/10 |
+
+- 学習の約 9 割が日本語短文だったにも関わらず、英語ゼロショットで **66.4 倍のプロンプト圧縮**、`single-session-user` 40%・`knowledge-update` 30%・`abstention` 80% を達成し、4 問では Sleep 整理がノイズを落としたことで全文コンテキストを上回りました。一方、複数セッション跨ぎのカウント（`multi-session 0/10`）や日時計算（`temporal 1/10`）は今後の英語マルチセッション学習や RAG 併用での伸びしろとして明確になっています。
+
+### 5. `oMLX` 統合（`inkling-memt` 外部エンジンパッチ）
+[**jundot/omlx**](https://github.com/jundot/omlx) 向けに、`Splash` と同じ `BaseEngine` 外部エンジン機構を使ったクリーンな統合パッチ（`omlx/engine/memt.py` + `omlx-memt.patch` + ユニットテスト）を [`omlx_integration/`](omlx_integration/README.md) に同梱しています。適用すると oMLX の管理画面から既存の `Inkling-2-Mini` モデルに対して直接 **Inkling MemT** を選択できます。
+
+### 6. Apple Silicon 実測パフォーマンス
 | 環境 | ロード | アクティブ / ピーク RAM | Prefill (2k tok) | 生成速度 |
 | :--- | :---: | :---: | :---: | :---: |
 | **M4 MacBook Air (24GB)** | 4.7s | **11.55 / 12.51 GiB** | ~5–8s | **15.4–18.2 tok/s** |

@@ -139,7 +139,21 @@ All evaluations are run with **zero conversation history tokens — 12.58 MB ext
 | Natural Fact | `僕のことは、Takって呼んでね。` / `このリポジトリはBunじゃなくてpnpmを使うルールだよ。` | **`0.828–0.870`** | **SAVE** |
 | Natural Fact | `本番DBのポート番号は5439に変更した。` | **`0.945`** | **SAVE** |
 
-### 4. Apple Silicon Performance
+### 4. External Public Benchmark: `LongMemEval-Oracle` (Zero-Shot English, Independent DeepSeek Judge)
+To test zero-shot transfer on an **unseen public English multi-session benchmark** ([`xiaowu0162/longmemeval-cleaned`](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned)), we evaluated a 60-question stratified subset (10 per category) on live 3-bit MLX, graded by an **independent judge LLM** (`DeepSeek-V4.1-Flash`, full rubric verdicts saved in [eval_longmemeval_60_judged.json](results/eval_longmemeval_60_judged.json)):
+
+| Condition | Overall (60 Qs) | Avg Query Tokens | `single-session-user` | `knowledge-update` | `multi-session` | `temporal` | `preference` | `abstention` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Default (Zero History) | 10/60 (16.7%) | 34.8 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 10/10 |
+| **Phase 4 MemT + Sleep** *(0 history tokens, 12.58 MB state)* | **18/60 (30.0%)** | **34.8 (66.4× smaller)** | **4/10** | **3/10** | 0/10 | 1/10 | 2/10 | **8/10** |
+| Default (Full-Context Prefill) | 41/60 (68.3%) | 2,309.3 | 10/10 | 7/10 | 6/10 | 4/10 | 5/10 | 9/10 |
+
+- Even though Phases 1–4 were trained ~90% on Japanese short facts, zero-shot English MemT achieves **66.4× prompt compression** (`34.8` vs `2,309.3` tokens), **40% on `single-session-user`**, **30% on `knowledge-update`**, **80% honest abstention**, and even beats full-context prefill on 4 questions where Sleep Consolidation strips distractors. Multi-session counting (`0/10`) and temporal arithmetic (`1/10`) remain clear areas for future English multi-session training or hybrid RAG + MemT.
+
+### 5. oMLX Integration (`inkling-memt` External Engine)
+A clean external-engine patch for [**jundot/omlx**](https://github.com/jundot/omlx) (using the same `BaseEngine` external-engine architecture as `Splash`) is included in [`omlx_integration/`](omlx_integration/README.md) (`omlx/engine/memt.py` + `omlx-memt.patch` + unit tests). Applying the patch exposes **Inkling MemT** directly in the oMLX Admin UI for any `Inkling-2-Mini` model without duplicating base weights.
+
+### 6. Apple Silicon Performance
 | Hardware | Cold Load | Active / Peak RAM | Prefill (2k tok) | Generation Speed |
 | :--- | :---: | :---: | :---: | :---: |
 | **M4 MacBook Air (24GB)** | 4.7s | **11.55 / 12.51 GiB** | ~5–8s | **15.4–18.2 tok/s** |
