@@ -1,0 +1,933 @@
+{
+  "run_name": "phase3_sleep_ttt",
+  "model_id": "thinkingmachines/Inkling-2-Mini",
+  "mem_heads": 24,
+  "fakeq_experts_bits": 3,
+  "sleep_passes": 2,
+  "surprisal_weight": 0.25,
+  "onpolicy_start": 0.75,
+  "resume_from": "artifacts/inkling_memt/phase2_h24_q3/best_memt.safetensors",
+  "teacher_spot20": 20,
+  "mem_params": 294151360,
+  "steps": 600,
+  "accum": 4,
+  "elapsed_sec": 4148.2,
+  "peak_vram_gb": 59.44,
+  "history": [
+    {
+      "step": 0,
+      "dswap": 15.2176,
+      "val40": {
+        "hits": 31,
+        "total": 40,
+        "acc": 0.775,
+        "by_cat": {
+          "overwrite": {
+            "hits": 6,
+            "total": 8,
+            "acc": 0.75
+          },
+          "basic": {
+            "hits": 10,
+            "total": 12,
+            "acc": 0.8333
+          },
+          "mixed": {
+            "hits": 7,
+            "total": 12,
+            "acc": 0.5833
+          },
+          "empty": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          },
+          "unrelated": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          }
+        },
+        "samples": [
+          {
+            "cat": "overwrite",
+            "ans": "8156",
+            "pred": "8156",
+            "ok": true
+          },
+          {
+            "cat": "overwrite",
+            "ans": "青葉会議室",
+            "pred": "青葉ホール",
+            "ok": false
+          },
+          {
+            "cat": "basic",
+            "ans": "v1.4.18",
+            "pred": "v1.4.18",
+            "ok": true
+          },
+          {
+            "cat": "mixed",
+            "ans": "青葉会議室",
+            "pred": "青空ホール",
+            "ok": false
+          },
+          {
+            "cat": "overwrite",
+            "ans": "札幌",
+            "pred": "札幌",
+            "ok": true
+          },
+          {
+            "cat": "empty",
+            "ans": "その情報は伝えられていないため分かりません。",
+            "pred": "その情報は伝えられていないため分かりません。",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "9109",
+            "pred": "9109",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "奈良",
+            "pred": "奈良",
+            "ok": true
+          }
+        ]
+      },
+      "freeform40": {
+        "hits": 20,
+        "total": 40,
+        "acc": 0.5,
+        "by_cat": {
+          "mixed_hetero": {
+            "hits": 15,
+            "total": 20,
+            "acc": 0.75
+          },
+          "freeform": {
+            "hits": 5,
+            "total": 20,
+            "acc": 0.25
+          }
+        },
+        "samples": [
+          {
+            "cat": "mixed_hetero",
+            "ans": "Project-Helios",
+            "pred": "Project-Helios",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "v1.8.10",
+            "pred": "v1.8.10",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "Dublin",
+            "pred": "Dublin",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週水曜11時",
+            "pred": "M5 11:00",
+            "ok": false
+          },
+          {
+            "cat": "freeform",
+            "ans": "エスプレッソ",
+            "pred": "エスプレッソ",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "青葉会議室",
+            "pred": "ZKK会議室",
+            "ok": false
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "マンゴー",
+            "pred": "マンゴー",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週月曜16時",
+            "pred": "M4 16:00",
+            "ok": false
+          }
+        ]
+      }
+    },
+    {
+      "step": 150,
+      "dswap": 14.5293,
+      "val40": {
+        "hits": 34,
+        "total": 40,
+        "acc": 0.85,
+        "by_cat": {
+          "overwrite": {
+            "hits": 8,
+            "total": 8,
+            "acc": 1.0
+          },
+          "basic": {
+            "hits": 10,
+            "total": 12,
+            "acc": 0.8333
+          },
+          "mixed": {
+            "hits": 8,
+            "total": 12,
+            "acc": 0.6667
+          },
+          "empty": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          },
+          "unrelated": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          }
+        },
+        "samples": [
+          {
+            "cat": "overwrite",
+            "ans": "8156",
+            "pred": "8156",
+            "ok": true
+          },
+          {
+            "cat": "overwrite",
+            "ans": "青葉会議室",
+            "pred": "青葉会議室",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "v1.4.18",
+            "pred": "v1.4.18",
+            "ok": true
+          },
+          {
+            "cat": "mixed",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "overwrite",
+            "ans": "札幌",
+            "pred": "札幌",
+            "ok": true
+          },
+          {
+            "cat": "empty",
+            "ans": "その情報は伝えられていないため分かりません。",
+            "pred": "その情報は伝えられていないため分かりません。",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "9109",
+            "pred": "9109",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "奈良",
+            "pred": "奈良",
+            "ok": true
+          }
+        ]
+      },
+      "freeform40": {
+        "hits": 28,
+        "total": 40,
+        "acc": 0.7,
+        "by_cat": {
+          "mixed_hetero": {
+            "hits": 15,
+            "total": 20,
+            "acc": 0.75
+          },
+          "freeform": {
+            "hits": 13,
+            "total": 20,
+            "acc": 0.65
+          }
+        },
+        "samples": [
+          {
+            "cat": "mixed_hetero",
+            "ans": "Project-Helios",
+            "pred": "Project-Helios",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "v1.8.10",
+            "pred": "v1.8.10",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "Dublin",
+            "pred": "Dublin",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週水曜11時",
+            "pred": "毎週水曜11時",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "エスプレッソ",
+            "pred": "エスプレッソ",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "マンゴー",
+            "pred": "マンゴー",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週月曜16時",
+            "pred": "毎週月曜16時",
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "step": 300,
+      "dswap": 14.6885,
+      "val40": {
+        "hits": 36,
+        "total": 40,
+        "acc": 0.9,
+        "by_cat": {
+          "overwrite": {
+            "hits": 8,
+            "total": 8,
+            "acc": 1.0
+          },
+          "basic": {
+            "hits": 10,
+            "total": 12,
+            "acc": 0.8333
+          },
+          "mixed": {
+            "hits": 10,
+            "total": 12,
+            "acc": 0.8333
+          },
+          "empty": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          },
+          "unrelated": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          }
+        },
+        "samples": [
+          {
+            "cat": "overwrite",
+            "ans": "8156",
+            "pred": "8156",
+            "ok": true
+          },
+          {
+            "cat": "overwrite",
+            "ans": "青葉会議室",
+            "pred": "青葉会議室",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "v1.4.18",
+            "pred": "v1.4.18",
+            "ok": true
+          },
+          {
+            "cat": "mixed",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "overwrite",
+            "ans": "札幌",
+            "pred": "札幌",
+            "ok": true
+          },
+          {
+            "cat": "empty",
+            "ans": "その情報は伝えられていないため分かりません。",
+            "pred": "その情報は伝えられていないため分かりません。",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "9109",
+            "pred": "9109",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "奈良",
+            "pred": "奈良",
+            "ok": true
+          }
+        ]
+      },
+      "freeform40": {
+        "hits": 28,
+        "total": 40,
+        "acc": 0.7,
+        "by_cat": {
+          "mixed_hetero": {
+            "hits": 15,
+            "total": 20,
+            "acc": 0.75
+          },
+          "freeform": {
+            "hits": 13,
+            "total": 20,
+            "acc": 0.65
+          }
+        },
+        "samples": [
+          {
+            "cat": "mixed_hetero",
+            "ans": "Project-Helios",
+            "pred": "Project-Helios",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "v1.8.10",
+            "pred": "v1.8.10",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "Dublin",
+            "pred": "Dublin",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週水曜11時",
+            "pred": "毎週水曜11時です。",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "エスプレッソ",
+            "pred": "エスプレッソ",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "マンゴー",
+            "pred": "マンゴー",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週月曜16時",
+            "pred": "毎週月曜16時です。",
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "step": 450,
+      "dswap": 15.3328,
+      "val40": {
+        "hits": 37,
+        "total": 40,
+        "acc": 0.925,
+        "by_cat": {
+          "overwrite": {
+            "hits": 8,
+            "total": 8,
+            "acc": 1.0
+          },
+          "basic": {
+            "hits": 11,
+            "total": 12,
+            "acc": 0.9167
+          },
+          "mixed": {
+            "hits": 10,
+            "total": 12,
+            "acc": 0.8333
+          },
+          "empty": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          },
+          "unrelated": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          }
+        },
+        "samples": [
+          {
+            "cat": "overwrite",
+            "ans": "8156",
+            "pred": "8156",
+            "ok": true
+          },
+          {
+            "cat": "overwrite",
+            "ans": "青葉会議室",
+            "pred": "青葉会議室",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "v1.4.18",
+            "pred": "v1.4.18",
+            "ok": true
+          },
+          {
+            "cat": "mixed",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "overwrite",
+            "ans": "札幌",
+            "pred": "札幌",
+            "ok": true
+          },
+          {
+            "cat": "empty",
+            "ans": "その情報は伝えられていないため分かりません。",
+            "pred": "その情報は伝えられていないため分かりません。",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "9109",
+            "pred": "9109",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "奈良",
+            "pred": "奈良",
+            "ok": true
+          }
+        ]
+      },
+      "freeform40": {
+        "hits": 28,
+        "total": 40,
+        "acc": 0.7,
+        "by_cat": {
+          "mixed_hetero": {
+            "hits": 15,
+            "total": 20,
+            "acc": 0.75
+          },
+          "freeform": {
+            "hits": 13,
+            "total": 20,
+            "acc": 0.65
+          }
+        },
+        "samples": [
+          {
+            "cat": "mixed_hetero",
+            "ans": "Project-Helios",
+            "pred": "Project-Helios",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "v1.8.10",
+            "pred": "v1.8.10",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "Dublin",
+            "pred": "Dublin",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週水曜11時",
+            "pred": "毎週水曜11時です。",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "エスプレッソ",
+            "pred": "エスプレッソ",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "マンゴー",
+            "pred": "マンゴー",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週月曜16時",
+            "pred": "毎週月曜16時です。",
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "step": 600,
+      "dswap": 15.1947,
+      "val40": {
+        "hits": 37,
+        "total": 40,
+        "acc": 0.925,
+        "by_cat": {
+          "overwrite": {
+            "hits": 8,
+            "total": 8,
+            "acc": 1.0
+          },
+          "basic": {
+            "hits": 11,
+            "total": 12,
+            "acc": 0.9167
+          },
+          "mixed": {
+            "hits": 10,
+            "total": 12,
+            "acc": 0.8333
+          },
+          "empty": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          },
+          "unrelated": {
+            "hits": 4,
+            "total": 4,
+            "acc": 1.0
+          }
+        },
+        "samples": [
+          {
+            "cat": "overwrite",
+            "ans": "8156",
+            "pred": "8156",
+            "ok": true
+          },
+          {
+            "cat": "overwrite",
+            "ans": "青葉会議室",
+            "pred": "青葉会議室",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "v1.4.18",
+            "pred": "v1.4.18",
+            "ok": true
+          },
+          {
+            "cat": "mixed",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "overwrite",
+            "ans": "札幌",
+            "pred": "札幌",
+            "ok": true
+          },
+          {
+            "cat": "empty",
+            "ans": "その情報は伝えられていないため分かりません。",
+            "pred": "その情報は伝えられていないため分かりません。",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "9109",
+            "pred": "9109",
+            "ok": true
+          },
+          {
+            "cat": "basic",
+            "ans": "奈良",
+            "pred": "奈良",
+            "ok": true
+          }
+        ]
+      },
+      "freeform40": {
+        "hits": 28,
+        "total": 40,
+        "acc": 0.7,
+        "by_cat": {
+          "mixed_hetero": {
+            "hits": 15,
+            "total": 20,
+            "acc": 0.75
+          },
+          "freeform": {
+            "hits": 13,
+            "total": 20,
+            "acc": 0.65
+          }
+        },
+        "samples": [
+          {
+            "cat": "mixed_hetero",
+            "ans": "Project-Helios",
+            "pred": "Project-Helios",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "v1.8.10",
+            "pred": "v1.8.10",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "Dublin",
+            "pred": "Dublin",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週水曜11時",
+            "pred": "毎週水曜11時です。",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "エスプレッソ",
+            "pred": "エスプレッソ",
+            "ok": true
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "青葉会議室",
+            "pred": "青葉ルーム",
+            "ok": false
+          },
+          {
+            "cat": "mixed_hetero",
+            "ans": "マンゴー",
+            "pred": "マンゴー",
+            "ok": true
+          },
+          {
+            "cat": "freeform",
+            "ans": "毎週月曜16時",
+            "pred": "毎週月曜16時です。",
+            "ok": true
+          }
+        ]
+      }
+    }
+  ],
+  "dev200_dswap": 14.1974,
+  "dev200": {
+    "hits": 175,
+    "total": 200,
+    "acc": 0.875,
+    "by_cat": {
+      "basic": {
+        "hits": 52,
+        "total": 60,
+        "acc": 0.8667
+      },
+      "mixed": {
+        "hits": 39,
+        "total": 55,
+        "acc": 0.7091
+      },
+      "overwrite": {
+        "hits": 44,
+        "total": 45,
+        "acc": 0.9778
+      },
+      "unrelated": {
+        "hits": 20,
+        "total": 20,
+        "acc": 1.0
+      },
+      "empty": {
+        "hits": 20,
+        "total": 20,
+        "acc": 1.0
+      }
+    },
+    "samples": [
+      {
+        "cat": "basic",
+        "ans": "v5.2.12",
+        "pred": "v5.2.12",
+        "ok": true
+      },
+      {
+        "cat": "mixed",
+        "ans": "奈良",
+        "pred": "奈良",
+        "ok": true
+      },
+      {
+        "cat": "basic",
+        "ans": "宮崎",
+        "pred": "宮崎",
+        "ok": true
+      },
+      {
+        "cat": "mixed",
+        "ans": "ひばり会議室",
+        "pred": "ひばり会議室",
+        "ok": true
+      },
+      {
+        "cat": "overwrite",
+        "ans": "Project-Kestrel",
+        "pred": "Project-Kestrel",
+        "ok": true
+      },
+      {
+        "cat": "overwrite",
+        "ans": "翠星ルーム",
+        "pred": "翠星ルーム",
+        "ok": true
+      },
+      {
+        "cat": "overwrite",
+        "ans": "萌黄",
+        "pred": "萌黄色",
+        "ok": true
+      },
+      {
+        "cat": "mixed",
+        "ans": "青葉会議室",
+        "pred": "青葉ルーム",
+        "ok": false
+      }
+    ]
+  },
+  "freeform40": {
+    "hits": 28,
+    "total": 40,
+    "acc": 0.7,
+    "by_cat": {
+      "mixed_hetero": {
+        "hits": 15,
+        "total": 20,
+        "acc": 0.75
+      },
+      "freeform": {
+        "hits": 13,
+        "total": 20,
+        "acc": 0.65
+      }
+    },
+    "samples": [
+      {
+        "cat": "mixed_hetero",
+        "ans": "Project-Helios",
+        "pred": "Project-Helios",
+        "ok": true
+      },
+      {
+        "cat": "mixed_hetero",
+        "ans": "v1.8.10",
+        "pred": "v1.8.10",
+        "ok": true
+      },
+      {
+        "cat": "mixed_hetero",
+        "ans": "Dublin",
+        "pred": "Dublin",
+        "ok": true
+      },
+      {
+        "cat": "freeform",
+        "ans": "毎週水曜11時",
+        "pred": "毎週水曜11時です。",
+        "ok": true
+      },
+      {
+        "cat": "freeform",
+        "ans": "エスプレッソ",
+        "pred": "エスプレッソ",
+        "ok": true
+      },
+      {
+        "cat": "mixed_hetero",
+        "ans": "青葉会議室",
+        "pred": "青葉ルーム",
+        "ok": false
+      },
+      {
+        "cat": "mixed_hetero",
+        "ans": "マンゴー",
+        "pred": "マンゴー",
+        "ok": true
+      },
+      {
+        "cat": "freeform",
+        "ans": "毎週月曜16時",
+        "pred": "毎週月曜16時です。",
+        "ok": true
+      }
+    ]
+  }
+}

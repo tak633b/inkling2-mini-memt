@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inkling2-mini-memt"
+version = "0.3.0"
+description = "Persistent, self-organizing external memory (MemT + Sleep Consolidation) for Inkling-2-Mini (26.4B Looped MoE) running on 24GB Apple Silicon Macs via MLX"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "tak633b" }]
+keywords = ["mlx", "memt", "inkling2", "looped-transformer", "persistent-memory", "apple-silicon", "openai-api"]
+dependencies = [
+    "mlx>=0.25.0",
+    "mlx-lm>=0.24.0",
+    "transformers>=4.50.0",
+    "huggingface-hub>=0.28.0",
+    "numpy>=1.26.0",
+    "safetensors>=0.4.5",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch>=2.5.0",
+    "accelerate>=1.3.0",
+    "bitsandbytes>=0.45.0",
+]
+
+[project.scripts]
+inkling-memt = "inkling_memt.runtime_mlx:main"
+inkling-memt-server = "inkling_memt.server_mlx:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

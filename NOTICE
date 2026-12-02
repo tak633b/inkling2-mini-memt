@@ -1,0 +1,27 @@
+inkling2-mini-memt
+Copyright 2026 tak633b
+
+This product includes software and draws inspiration from the following works:
+
+1. Inkling-2-Mini (Base Model, downloaded separately at runtime)
+   - thinkingmachines/Inkling-2-Mini
+   - mlx-community/Inkling-2-Mini-oQ3e-mtp (3-bit MLX quantization)
+
+2. Standalone MLX `inkling2` model implementation (`src/inkling_memt/inkling2/`)
+   - Adapted from oMLX (`omlx/patches/inkling2`), licensed under the Apache License, Version 2.0.
+   - Modified with standalone import fallbacks (`is_row_exact_armed`, `is_nax_available`) so the
+     engine runs independently without requiring the oMLX desktop application.
+
+3. MemT Architecture & Inspiration
+   - MemTensor MemT-1.0-Nano (WY/UT chunked gated delta-rule external memory)
+   - kabedayo, Qiita article on Qwen3.8-27B MemT (KV layer-ablation probe, 3-term loss,
+     Δswap & 5-category benchmark design): https://qiita.com/kabedayo/items/da91cdaa747681f68b30
+
+4. Research Papers Incorporated in Phase 3 (Sleep & Neural Write-Gate)
+   - Lee et al., "Do Language Models Need Sleep? Offline Recurrence for Improved Online Inference"
+     (arXiv:2605.26099) — Multi-pass Offline Sleep Commit
+   - Feng et al., "In-Place Test-Time Training" (arXiv:2604.06169) — NTP Surprisal-aligned Write-Gate
+   - Behrouz et al., "Language Models Need Sleep: Learning to Self-Modify and Consolidate Memories"
+     (arXiv:2606.03979) — On-Policy Distillation & Dreaming Consolidation
+   - Hernandez-Garcia et al., "Can Scale Save Us From Plasticity Loss in Large Language Models?"
+     (arXiv:2606.24752) — Frozen backbone + bounded-norm fast weights + Soft Reset
