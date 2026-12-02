@@ -1,66 +1,66 @@
 # Inkling-2-Mini + MemT (Sleep & Neural Write-Gate Edition)
 
-**24GB メモリの Mac でも動く 26.4B Looped MoE に、MemT にインスパイアされた「書き換え可能な外部永続記憶（12.58 MB）」と「Sleep 自動整理機能」を実装したスタンドアロン MLX ランタイム＆学習済みサイドカーです。**
+**English** | [日本語](README_ja.md)
 
-*A 26.4B Looped MoE (`thinkingmachines/Inkling-2-Mini`, 3-bit MLX) equipped with MemT-inspired rewritable persistent external memory (12.58 MB `.safetensors`), neural Write-Gate filtering, and offline Sleep Consolidation — running natively on 24GB Apple Silicon Macs with zero extra desktop apps.*
+**A standalone MLX runtime & trained sidecar that equips `thinkingmachines/Inkling-2-Mini` (26.4B Looped MoE, 3-bit MLX) with MemT-inspired rewritable persistent external memory (12.58 MB `.safetensors`), trigger-free Neural Write-Gate filtering, and offline Sleep Consolidation — running natively on 24GB Apple Silicon Macs with zero extra desktop apps.**
 
-- **Hugging Face Weights (561 MB BF16 Sidecar)**: [`tak633b/inkling2-mini-memt`](https://huggingface.co/tak633b/inkling2-mini-memt)
+- **Hugging Face Sidecar Weights (561 MiB BF16)**: [`tak633b/inkling2-mini-memt`](https://huggingface.co/tak633b/inkling2-mini-memt)
 - **Base 3-bit MLX Model (auto-downloaded)**: [`mlx-community/Inkling-2-Mini-oQ3e-mtp`](https://huggingface.co/mlx-community/Inkling-2-Mini-oQ3e-mtp)
 
 ---
 
-## 主な特徴 / Highlights
+## Highlights
 
-1. **24GB MacBook Air で余裕稼働する 26.4B モデル**
-   - 3-bit MLX ベース + 561 MB BF16 MemT サイドカーで、実測 **アクティブ 11.55 GiB / ピーク Metal 12.51 GiB**。
-   - **M4 MacBook Air (24GB)**: **16.5 tok/s**（ロード 4.7秒）
-   - **M5 MacBook Pro (128GB)**: **45.8 tok/s**（2,000 tok prefill 1.5秒）
-2. **書き換え可能な 12.58 MB 外部永続記憶（MemT-inspired Gated Delta Rule）**
-   - `Inkling-2-Mini` の全 48 層訪問のうち、長期想起の 100% を担う **8 箇所の Global Attention 訪問のみ** に MemT ブロック（`mem_heads=24`, 294M params）を装着。
-   - 会話履歴ゼロ・プロセス再起動後でも、12.58 MB の `.safetensors` ファイルから即座に記憶を復元・上書き可能（`overwrite` 正答率 **97.8%**）。
-   - 3-bit MoE 擬似量子化整合学習により、PyTorch (H100) と実 3-bit MLX (M4 Air) 間の **量子化劣化ゼロ（`freeform-40` 両者 70.0% 完全一致）** を達成。
-3. **トリガー不要の「2段階・神経 Write-Gate ＋ Sleep 自動整理」**
-   - **Stage 1（純 MemT 神経ゲート, ~0.12秒）**: 学習済み Write-Gate 活性値 `wg_max` が雑談・挨拶 (`0.27–0.40`) と自然な事実 (`0.74–0.95`) を自動判定（正規表現トリガー不要）。
-   - **Stage 2（裏抽出 ＋ 2-pass Sleep Commit, ~0.7秒）**: ゲート発火時のみ返信完了後の裏処理（体感遅延 **+0.00秒**）で `- 項目：値` に整形し、2パス反復デルタルール（[arXiv:2605.26099](https://arxiv.org/abs/2605.26099)）で記憶を定着。
-   - **Stage 3（Auto-Sleep Dreaming ＋ Soft Reset）**: 一定件数ごと・またはアイドル時に重複・上書きを自己整理（[arXiv:2606.03979](https://arxiv.org/abs/2606.03979)）し、状態行列をクリーンに再構築することで長期運用時の可塑性低下（[arXiv:2606.24752](https://arxiv.org/abs/2606.24752)）を防止。
-4. **`uvx` 1コマンドで OpenAI 互換 API サーバー起動（`oMLX.app` 不要）**
-   - `pi` / OpenWebUI / Cursor など任意の OpenAI 互換クライアントから即利用可能。
-   - Native Thinking（`reasoning_effort` + `reasoning_content` ストリーミング）、Tool Calling、ツール実行中の MemT リーク分離、カウントダウン型ツールループブレーカーを搭載。
+1. **26.4B Looped MoE Comfortably Running on a 24GB MacBook Air**
+   - 3-bit MLX base model + 561 MiB BF16 MemT sidecar fits in **11.55 GiB active / 12.51 GiB peak Metal RAM**.
+   - **M4 MacBook Air (24GB)**: **15.4–18.2 tok/s** (4.7s cold load)
+   - **M5 MacBook Pro (128GB)**: **44.5–46.5 tok/s** (1.4–1.6s for 2,000-token prefill)
+2. **Rewritable 12.58 MB External Persistent Memory (MemT-inspired Gated Delta Rule)**
+   - Out of all 48 layer visits in `Inkling-2-Mini`, MemT blocks (`mem_heads=24`, 294M params) are attached **only to the 8 Global Attention visits** that carry 100% of long-range recall.
+   - Restores and overwrites facts directly from a portable **12.58 MB `.safetensors` state file** across restarts with **zero chat history tokens** (**97.8%** `overwrite` accuracy).
+   - Trained with 3-bit MoE fake-quantization alignment, achieving **0.0% quantization gap** between H100 PyTorch and live 3-bit MLX on M4 Air (`freeform-40`: **70.0%** on both).
+3. **Trigger-Free 2-Stage Neural Write-Gate + Offline Sleep Consolidation**
+   - **Stage 1 (Pure MemT Neural Gate, ~0.12s)**: Learned Write-Gate activation `wg_max` separates casual chat/questions (`0.27–0.65`) from natural user facts (`0.74–0.94`) automatically — no regex or keyword triggers required.
+   - **Stage 2 (Post-Response Extraction + 2-pass Sleep Commit, ~0.7s)**: Runs asynchronously *after* the reply finishes streaming (**+0.00s user-visible latency**), structuring facts and committing them with 2-pass offline recurrence ([arXiv:2605.26099](https://arxiv.org/abs/2605.26099)).
+   - **Stage 3 (Auto-Sleep Dreaming + Soft Reset)**: Periodically or during idle time, deduplicates and reconciles updated memories ([arXiv:2606.03979](https://arxiv.org/abs/2606.03979)) and cleanly rebuilds the state matrices to prevent long-term plasticity loss ([arXiv:2606.24752](https://arxiv.org/abs/2606.24752)).
+4. **One-Command `uvx` OpenAI-Compatible Server (Zero `oMLX.app` Dependency)**
+   - Works out of the box with `pi` (`pi-coding-agent`), Open WebUI, OpenAI SDK, and other OpenAI-compatible clients.
+   - Supports native thinking (`reasoning_effort` + `reasoning_content` streaming), tool calling, MemT tool-turn isolation (zero memory bleed into shell/file tools), and countdown tool-loop protection.
 
 ---
 
-## クイックスタート / Quickstart (Apple Silicon Mac, 24GB+)
+## Quickstart (Apple Silicon Mac, 24GB+)
 
-初回実行時に Hugging Face から 3-bit ベースモデル（13.7 GB）と MemT サイドカー（561 MB）を自動キャッシュします。
+On first launch, both the 3-bit base model (13.7 GB) and the MemT sidecar (561 MiB) are automatically downloaded and cached from Hugging Face.
 
-### 1. OpenAI 互換サーバーを起動（おすすめ）
+### 1. Start the OpenAI-Compatible Server (Recommended)
 
 ```bash
 uvx --from git+https://github.com/tak633b/inkling2-mini-memt inkling-memt-server \
   --host 127.0.0.1 --port 8855
 ```
 
-- API エンドポイント: `http://127.0.0.1:8855/v1`（モデル名: `inkling2-mini-memt`）
-- 永続記憶ファイル: `~/.inkling-memt/memory_state.safetensors`（12.58 MB）
-- チャット内で使えるコマンド（通常会話の自動記憶に加えて手動操作も可能）:
-  - `#mem` / `記憶確認` … 現在の永続記憶状態とメモ一覧、直前の神経 Write-Gate スコアを確認
-  - `#remember <事実>` … 手動で 2-pass Sleep Commit
-  - `#sleep` / `記憶を整理して` … 会話ログ＋既存メモを Dreaming 整理＆Soft Reset
-  - `#reset` / `記憶をリセットして` … 永続記憶を初期化
+- **API Endpoint**: `http://127.0.0.1:8855/v1` (model ID: `inkling2-mini-memt`)
+- **Persistent Memory File**: `~/.inkling-memt/memory_state.safetensors` (12.58 MB)
+- **Built-in Chat Commands** (in addition to automatic trigger-free memory):
+  - `#mem` / `記憶確認` — inspect current memory state, stored notes, and latest Neural Write-Gate score
+  - `#remember <fact>` — manually run a 2-pass Sleep Commit
+  - `#sleep` / `記憶を整理して` — trigger Dreaming consolidation & Soft Reset
+  - `#reset` / `記憶をリセットして` — reset persistent memory
 
-### 2. CLI チャット / スモークテスト
+### 2. Interactive CLI Chat / Smoke Test
 
 ```bash
-# 対話チャット
+# Interactive CLI chat
 uvx --from git+https://github.com/tak633b/inkling2-mini-memt inkling-memt chat
 
-# Dreaming + 2-pass Sleep Commit スモークテスト
+# Dreaming + 2-pass Sleep Commit smoke test
 uvx --from git+https://github.com/tak633b/inkling2-mini-memt inkling-memt smoke --dream
 ```
 
-### 3. `pi` (`pi-coding-agent`) との接続例
+### 3. Connecting with `pi` (`pi-coding-agent`)
 
-`~/.pi/agent/models.json` の `providers` に以下を追加するだけです：
+Add the following provider block to `~/.pi/agent/models.json`:
 
 ```json
 "inkling-memt": {
@@ -85,73 +85,73 @@ uvx --from git+https://github.com/tak633b/inkling2-mini-memt inkling-memt smoke 
 ```
 
 ```bash
-# ツール＋Thinking あり（コーディング＆記憶）
+# Coding agent mode (tools + native thinking + isolated MemT)
 pi --provider inkling-memt --model inkling2-mini-memt
 
-# 純チャット・記憶テスト（最速）
+# Pure chat & memory testing (fastest)
 pi --provider inkling-memt --model inkling2-mini-memt --no-tools
 ```
 
 ---
 
-## 実験・ベンチマーク結果 / Benchmarks
+## Benchmarks & Experimental Results
 
-### 1. Step 1: KV 層アブレーション（なぜ 8 Global 訪問だけで十分か）
-`Inkling-2-Mini`（24 物理層・中盤 12 層を 3 ループ = 48 訪問）に対し、SWA 窓長（1,024 tok）を超える 1,353 tok フィラーを挟んだ 20 問の想起プローブを実施：
+### 1. Step 1: KV-Layer Ablation (Why Only 8 Global Visits Are Needed)
+`Inkling-2-Mini` has 24 physical layers with the middle 12 layers looped 3 times (48 total visits). Probing 20 recall queries separated by 1,353 filler tokens (beyond the 1,024-token SWA window):
 
-| KV キャッシュ保持対象 | 正答率 | Basic | Overwrite | Mixed |
+| Retained KV Cache Scope | Accuracy | Basic | Overwrite | Mixed |
 | :--- | :---: | :---: | :---: | :---: |
-| 全 48 訪問 (`Full_All48`) | **19/20 (95.0%)** | 9/10 | 5/5 | 5/5 |
-| **Global 8 訪問のみ** (`5_p0, 11_p0, 17_p0, 11_p1, 17_p1, 11_p2, 17_p2, 23_p0`) | **19/20 (95.0%)** | 9/10 | 5/5 | 5/5 |
-| SWA 40 訪問のみ (`SWA40_Only`) | 3/20 (15.0%) | 2/10 | 1/5 | 0/5 |
-| Global Pass 0 のみ (`{5, 11, 17, 23}`) | 7/20 (35.0%) | 6/10 | 1/5 | 0/5 |
-| Global Pass 1&2 のみ (`{11, 17} x p1,p2`) | 8/20 (40.0%) | 2/10 | 3/5 | 3/5 |
-| 履歴なし (`No_History`) | 0/20 (0.0%) | 0/10 | 0/5 | 0/5 |
+| All 48 visits (`Full_All48`) | **19/20 (95.0%)** | 9/10 | 5/5 | 5/5 |
+| **Global 8 visits only** (`5_p0, 11_p0, 17_p0, 11_p1, 17_p1, 11_p2, 17_p2, 23_p0`) | **19/20 (95.0%)** | 9/10 | 5/5 | 5/5 |
+| SWA 40 visits only (`SWA40_Only`) | 3/20 (15.0%) | 2/10 | 1/5 | 0/5 |
+| Global Pass 0 only (`{5, 11, 17, 23}`) | 7/20 (35.0%) | 6/10 | 1/5 | 0/5 |
+| Global Pass 1&2 only (`{11, 17} x p1,p2`) | 8/20 (40.0%) | 2/10 | 3/5 | 3/5 |
+| No history (`No_History`) | 0/20 (0.0%) | 0/10 | 0/5 | 0/5 |
 
-→ **長期記憶の 100% が 8 箇所の Global 訪問に集約**されており、かつ Pass 0（直接想起）と Pass 1&2（上書き・混在の弁別）で役割分担があるため、8 訪問それぞれに独立した MemT 状態を持つ設計を採用しました。
+**100% of long-range recall resides in those 8 Global Attention visits**, with a clear division of labor between Pass 0 (direct recall) and Passes 1–2 (overwrite & multi-fact disambiguation). Assigning one independent MemT state slot to each of those 8 visits captures the full capability at minimal memory cost.
 
-### 2. Phase 1 → Phase 2 → Phase 3 進化（完全凍結の未知評価セット）
-すべての評価は **履歴トークンゼロ・MemT 外部状態のみ** で実施（学習と完全分離した未知エンティティ・未知値）：
+### 2. Phase 1 → Phase 2 → Phase 3 Progression (Frozen Held-Out Evaluations)
+All evaluations are run with **zero conversation history tokens — external MemT state only** on completely unseen entities and values:
 
-| 評価項目 | Phase 1<br>(`h=8`, 400 step) | Phase 2<br>(`h=24`, 3-bit整合, 1,000 step) | **Phase 3 (配布版)**<br>(2-pass Sleep + Surprisal + On-Policy) |
+| Benchmark | Phase 1<br>(`h=8`, 400 steps) | Phase 2<br>(`h=24`, 3-bit aligned, 1,000 steps) | **Phase 3 (Released)**<br>(2-pass Sleep + Surprisal + On-Policy) |
 | :--- | :---: | :---: | :---: |
-| **`dev-200` 総合** | 121/200 (60.5%) | 164/200 (82.0%) | **175/200 (87.5%)** |
-| ├ `basic`（基本想起） | 31/60 (51.7%) | 50/60 (83.3%) | **52/60 (86.7%)** |
-| ├ `mixed`（複数混在・最難関） | 12/55 (21.8%) | 29/55 (52.7%) | **39/55 (70.9%)** |
-| ├ `overwrite`（上書き更新） | 38/45 (84.4%) | 45/45 (100.0%) | **44/45 (97.8%)** |
-| ├ `unrelated`（無関係・無干渉） | 20/20 (100.0%) | 20/20 (100.0%) | **20/20 (100.0%)** |
-| └ `empty`（空・正直な拒否） | 20/20 (100.0%) | 20/20 (100.0%) | **20/20 (100.0%)** |
+| **`dev-200` Overall** | 121/200 (60.5%) | 164/200 (82.0%) | **175/200 (87.5%)** |
+| ├ `basic` (single-fact recall) | 31/60 (51.7%) | 50/60 (83.3%) | **52/60 (86.7%)** |
+| ├ `mixed` (multi-fact interference) | 12/55 (21.8%) | 29/55 (52.7%) | **39/55 (70.9%)** |
+| ├ `overwrite` (fact updates) | 38/45 (84.4%) | 45/45 (100.0%) | **44/45 (97.8%)** |
+| ├ `unrelated` (no false recall) | 20/20 (100.0%) | 20/20 (100.0%) | **20/20 (100.0%)** |
+| └ `empty` (honest abstention) | 20/20 (100.0%) | 20/20 (100.0%) | **20/20 (100.0%)** |
 | **`val-40`** | — | 31/40 (77.5%) | **37/40 (92.5%)** |
-| **`freeform-40`（M4 Air 実 3-bit MLX）** | — | 14/40 (35.0%) | **28/40 (70.0%)** |
-| ├ `mixed_hetero`（異種マルチ事実・箇条書き） | — | 11/20 (55.0%) | **14/20 (70.0%)** |
-| └ `freeform`（未知ドメイン自由会話） | — | 3/20 (15.0%) | **14/20 (70.0%)** |
-| **`spot-20`（M4 Air 実 3-bit MLX）** | — | 20/20 (100.0%) | **19/20 (95.0%)** |
+| **`freeform-40` (Live M4 Air 3-bit MLX)** | — | 14/40 (35.0%) | **28/40 (70.0%)** |
+| ├ `mixed_hetero` (heterogeneous bullet lists) | — | 11/20 (55.0%) | **14/20 (70.0%)** |
+| └ `freeform` (unseen-domain natural chat) | — | 3/20 (15.0%) | **14/20 (70.0%)** |
+| **`spot-20` (Live M4 Air 3-bit MLX)** | — | 20/20 (100.0%) | **19/20 (95.0%)** |
 
-### 3. 神経 Write-Gate 実測分離（M5 実機・正規表現ゼロ）
-| カテゴリ | 発話例（トリガー単語なし） | `wg_max` | 判定 (`thr=0.68`) |
+### 3. Live Neural Write-Gate Separation (M5 MBP, Zero Regex)
+| Category | Example Input (No Trigger Keywords) | `wg_max` | Decision (`thr=0.68`) |
 | :--- | :--- | :---: | :---: |
-| 挨拶・雑談 | `こんにちは` / `了解です、進めてください` / `僕の名前は？` | `0.275–0.400` | **SKIP (0.12s)** |
-| 一般質問 | `Pythonでリストを逆順にする方法を教えて` | `0.651` | **SKIP (0.13s)** |
-| 自然な事実 | `僕のことは、Takって呼んでね。` | **`0.811`** | **SAVE** |
-| 自然な事実 | `昨日からRustで自作ツールを書き始めたんだ。` | **`0.738`** | **SAVE** |
-| 自然な事実 | `このリポジトリはBunじゃなくてpnpmを使うルールだよ。` | **`0.852`** | **SAVE** |
-| 自然な事実 | `明日の14時から新宿で歯医者の予約がある。` | **`0.890`** | **SAVE** |
-| 自然な事実 | `本番DBのポート番号は5439に変更した。` | **`0.936`** | **SAVE** |
+| Greeting / Small Talk | `こんにちは` / `了解です、進めてください` / `僕の名前は？` | `0.275–0.400` | **SKIP (0.12s)** |
+| General Question | `Pythonでリストを逆順にする方法を教えて` | `0.651` | **SKIP (0.13s)** |
+| Natural Fact | `僕のことは、Takって呼んでね。` *(Call me Tak.)* | **`0.811`** | **SAVE** |
+| Natural Fact | `昨日からRustで自作ツールを書き始めたんだ。` *(Started writing a Rust tool yesterday.)* | **`0.738`** | **SAVE** |
+| Natural Fact | `このリポジトリはBunじゃなくてpnpmを使うルールだよ。` *(This repo uses pnpm, not Bun.)* | **`0.852`** | **SAVE** |
+| Natural Fact | `明日の14時から新宿で歯医者の予約がある。` *(Dentist appointment in Shinjuku at 14:00 tomorrow.)* | **`0.890`** | **SAVE** |
+| Natural Fact | `本番DBのポート番号は5439に変更した。` *(Changed prod DB port to 5439.)* | **`0.936`** | **SAVE** |
 
-### 4. Apple Silicon 実測パフォーマンス
-| 環境 | ロード | アクティブ / ピーク RAM | Prefill (2k tok) | 生成速度 |
+### 4. Apple Silicon Performance
+| Hardware | Cold Load | Active / Peak RAM | Prefill (2k tok) | Generation Speed |
 | :--- | :---: | :---: | :---: | :---: |
 | **M4 MacBook Air (24GB)** | 4.7s | **11.55 / 12.51 GiB** | ~5–8s | **15.4–18.2 tok/s** |
 | **M5 MacBook Pro (128GB)** | 1.5–4.0s | **11.55 / 12.14 GiB** | **1.4–1.6s** | **44.5–46.5 tok/s** |
 
-PyTorch ↔ M4 Metal MLX 数値等価性（全 8 スロット, BF16）: `max_read_diff = 6.32e-04`, `max_state_diff = 1.39e-03`。
+PyTorch ↔ M4 Metal MLX numerical equivalence across all 8 slots (BF16): `max_read_diff = 6.32e-04`, `max_state_diff = 1.39e-03`.
 
 ---
 
-## 参考文献・謝辞 / References & Credits
+## References & Credits
 - Base model: `thinkingmachines/Inkling-2-Mini` & `mlx-community/Inkling-2-Mini-oQ3e-mtp`
-- MLX `inkling2` engine (`src/inkling_memt/inkling2/`): adapted from [oMLX](https://github.com/jundot/omlx) (Apache-2.0)
-- MemT design & Qiita inspiration: MemTensor MemT-1.0-Nano / [kabedayo (Qiita)](https://qiita.com/kabedayo/items/da91cdaa747681f68b30)
+- Standalone MLX `inkling2` engine (`src/inkling_memt/inkling2/`): adapted from [oMLX](https://github.com/jundot/omlx) (Apache-2.0)
+- MemT architecture & inspiration: MemTensor MemT-1.0-Nano / [kabedayo (Qiita)](https://qiita.com/kabedayo/items/da91cdaa747681f68b30)
 - Phase 3 Sleep & Neural Write-Gate papers:
   - *Do Language Models Need Sleep? Offline Recurrence for Improved Online Inference* ([arXiv:2605.26099](https://arxiv.org/abs/2605.26099))
   - *In-Place Test-Time Training* ([arXiv:2604.06169](https://arxiv.org/abs/2604.06169))
