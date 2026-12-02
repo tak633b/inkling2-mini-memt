@@ -357,6 +357,43 @@ def _parse_inkling_output(raw: str) -> Tuple[str, List[Dict[str, Any]]]:
     return "".join(text_parts).strip(), tool_calls
 
 
+def _clone_cache(cache: list) -> list:
+    """Create an independent snapshot of an Inkling2 MLX cache list (KVCache + ArraysCache).
+
+    MLX arrays are copy-on-write, so cloning the container objects and slicing KVCache to
+    `offset` prevents in-place decode updates from mutating a saved prefix snapshot.
+    """
+    out = []
+    for entry in cache:
+        cls = type(entry)
+        if hasattr(entry, "keys") and hasattr(entry, "values") and hasattr(entry, "offset"):
+            c = cls()
+            c.offset = int(entry.offset)
+            if hasattr(entry, "step"):
+                c.step = entry.step
+            if entry.keys is not None and entry.values is not None and c.offset > 0:
+                c.keys = entry.keys[:, :, : c.offset, :]
+                c.values = entry.values[:, :, : c.offset, :]
+            else:
+                c.keys = None
+                c.values = None
+            out.append(c)
+        elif hasattr(entry, "cache"):
+            if hasattr(entry, "window"):
+                c = cls(len(entry.cache), window=entry.window)
+            else:
+                c = cls(len(entry.cache))
+            c.cache = [a for a in entry.cache]
+            if hasattr(entry, "left_padding"):
+                c.left_padding = entry.left_padding
+            if hasattr(entry, "lengths"):
+                c.lengths = entry.lengths
+            out.append(c)
+        else:
+            out.append(entry)
+    return out
+
+
 class MemTServerEngine:
     def __init__(
         self,
@@ -366,8 +403,9 @@ class MemTServerEngine:
         sleep_passes: int = 2,
         max_head_norm: float = 64.0,
         auto_remember: bool = True,
-        wg_threshold: float = 0.68,
+        wg_threshold: float = 0.70,
         auto_sleep_every: int = 8,
+        enable_kv_cache: bool = True,
     ) -> None:
         self.lock = threading.Lock()
         self.state_path = Path(state_path)
@@ -378,11 +416,21 @@ class MemTServerEngine:
         self.auto_remember = auto_remember
         self.wg_threshold = wg_threshold
         self.auto_sleep_every = auto_sleep_every
+        self.enable_kv_cache = enable_kv_cache
         self.dirty_adds = 0
         self.friction_buffer: List[str] = []
         self.last_activity = time.time()
         self.last_wg_max = 0.0
         self.last_wg_action = "none"
+
+        # 3-tier exact-prefix KV+Conv cache (zero rewind -> bit-exact with conv windows!)
+        # Each slot stores: {"ids": list[int], "memt_read": bool, "memt_ver": int, "cache": list}
+        self._memt_state_ver = 0
+        self._sys_cache: Optional[Dict[str, Any]] = None
+        self._pre_decode_cache: Optional[Dict[str, Any]] = None
+        self._live_cache: Optional[Dict[str, Any]] = None
+        self.kv_cache_hits = 0
+        self.kv_cache_tokens_saved = 0
 
         t0 = time.perf_counter()
         print(f"[SERVER] Loading {model_path} + {memt_path}...", flush=True)
@@ -417,6 +465,65 @@ class MemTServerEngine:
             flush=True,
         )
 
+    def _invalidate_memt_caches(self, clear_all: bool = False) -> None:
+        """Bump MemT state version and drop any KV cache slots that depended on MemT readout."""
+        self._memt_state_ver += 1
+        if clear_all:
+            self._sys_cache = None
+            self._pre_decode_cache = None
+            self._live_cache = None
+            return
+        if self._pre_decode_cache and self._pre_decode_cache.get("memt_read"):
+            self._pre_decode_cache = None
+        if self._live_cache and self._live_cache.get("memt_read"):
+            self._live_cache = None
+
+    def _select_prefix_cache(
+        self,
+        id_list: List[int],
+        mem_start_pos: int,
+        allow_memt_read: bool,
+    ) -> Tuple[Optional[list], int]:
+        """Return `(cloned_cache, prefix_len)` for the longest bit-exact compatible cached prefix.
+
+        Safety invariants:
+        - `len(id_list) > prefix_len` so at least 1 new token produces fresh logits.
+        - `id_list[:prefix_len] == slot['ids']` (exact token match; no conv-state rewind).
+        - A `memt_read=False` cache slot is valid whenever the new request ALSO runs `0..prefix_len`
+          with MemT OFF (`not allow_memt_read` or `mem_start_pos >= prefix_len`).
+        - A `memt_read=True` cache slot is valid only when `allow_memt_read` is True AND
+          `slot['memt_ver'] == self._memt_state_ver` AND `slot.get('mem_start_pos') == mem_start_pos`.
+        """
+        if not self.enable_kv_cache:
+            return None, 0
+        best_slot: Optional[Dict[str, Any]] = None
+        best_len = 0
+        n_new = len(id_list)
+        for slot in (self._live_cache, self._pre_decode_cache, self._sys_cache):
+            if not slot:
+                continue
+            c_ids: List[int] = slot["ids"]
+            plen = len(c_ids)
+            if plen == 0 or plen >= n_new or plen <= best_len:
+                continue
+            if id_list[:plen] != c_ids:
+                continue
+            if slot["memt_read"]:
+                if (
+                    not allow_memt_read
+                    or slot["memt_ver"] != self._memt_state_ver
+                    or slot.get("mem_start_pos") != mem_start_pos
+                ):
+                    continue
+            else:
+                if allow_memt_read and mem_start_pos < plen:
+                    continue
+            best_slot = slot
+            best_len = plen
+        if best_slot is None:
+            return None, 0
+        return _clone_cache(best_slot["cache"]), best_len
+
     def _persist(self) -> None:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         if self.states:
@@ -448,6 +555,7 @@ class MemTServerEngine:
             sleep_passes=self.sleep_passes,
             max_head_norm=self.max_head_norm,
         )
+        self._invalidate_memt_caches(clear_all=False)
         self._persist()
         mx.clear_cache()
         sz_mb = self.state_path.stat().st_size / 1e6 if self.state_path.exists() else 0.0
@@ -476,6 +584,7 @@ class MemTServerEngine:
         forgotten_frictions = len(self.friction_buffer)
         self.friction_buffer = []  # Raw struggle logs are forgotten once distilled into MemT state!
         self.dirty_adds = 0
+        self._invalidate_memt_caches(clear_all=False)
         self._persist()
         mx.clear_cache()
         return {
@@ -494,6 +603,7 @@ class MemTServerEngine:
         self.lessons = []
         self.friction_buffer = []
         self.dirty_adds = 0
+        self._invalidate_memt_caches(clear_all=True)
         self._persist()
         mx.clear_cache()
         return {"ok": True, "notes_count": 0, "lessons_count": 0}
@@ -572,6 +682,9 @@ class MemTServerEngine:
             "last_wg_max": self.last_wg_max,
             "last_wg_action": self.last_wg_action,
             "dirty_adds": self.dirty_adds,
+            "kv_cache_enabled": self.enable_kv_cache,
+            "kv_cache_hits": self.kv_cache_hits,
+            "kv_cache_tokens_saved": self.kv_cache_tokens_saved,
             "active_mem_gib": round(mx.get_active_memory() / 2**30, 2),
             "peak_mem_gib": round(mx.get_peak_memory() / 2**30, 2),
         }
@@ -626,20 +739,24 @@ class MemTServerEngine:
     def _prefill_chunked(
         self,
         ids: mx.array,
+        id_list: List[int],
         cache: list,
         chunk_size: int = 256,
         on_chunk=None,
         mem_start_pos: int = 0,
         allow_memt_read: bool = False,
+        prefix_len: int = 0,
     ) -> mx.array:
         total = int(ids.shape[1])
         logits = None
         # Split cleanly at mem_start_pos so system prompt / tool outputs run with MemT OFF,
         # and ONLY the latest user turn runs with MemT ON!
-        if allow_memt_read and 0 < mem_start_pos < total:
-            segments = [(0, mem_start_pos, None), (mem_start_pos, total, "read")]
+        if allow_memt_read and prefix_len < mem_start_pos < total:
+            segments = [(prefix_len, mem_start_pos, None), (mem_start_pos, total, "read")]
+        elif allow_memt_read and mem_start_pos <= prefix_len:
+            segments = [(prefix_len, total, "read")]
         else:
-            segments = [(0, total, "read" if allow_memt_read else None)]
+            segments = [(prefix_len, total, None)]
 
         for seg_start, seg_end, seg_mode in segments:
             self.rt._mode = seg_mode
@@ -649,6 +766,22 @@ class MemTServerEngine:
                 mx.eval(logits, *[c.state for c in cache])
                 if on_chunk is not None:
                     on_chunk(end, total)
+            # Save the MemT-OFF system+tools prefix boundary so future user turns skip it!
+            if (
+                self.enable_kv_cache
+                and seg_mode is None
+                and allow_memt_read
+                and seg_end == mem_start_pos
+                and mem_start_pos >= 128
+            ):
+                if self._sys_cache is None or self._sys_cache["ids"] != id_list[:mem_start_pos]:
+                    self._sys_cache = {
+                        "ids": id_list[:mem_start_pos],
+                        "memt_read": False,
+                        "memt_ver": self._memt_state_ver,
+                        "mem_start_pos": 0,
+                        "cache": _clone_cache(cache),
+                    }
         return logits
 
     def generate_stream(
@@ -675,8 +808,9 @@ class MemTServerEngine:
         ids, has_tools, mem_start_pos, allow_memt_read = self.render_prompt(
             messages, tools, reasoning_effort=reasoning_effort
         )
+        id_list = ids[0].tolist()
         allow_thinking = reasoning_effort != "none"
-        prompt_tokens = int(ids.shape[1])
+        prompt_tokens = len(id_list)
         end_samp = int(self.end_samp_id) if isinstance(self.end_samp_id, int) and self.end_samp_id >= 0 else 200010
         end_msg = int(self.end_msg_id) if isinstance(self.end_msg_id, int) and self.end_msg_id >= 0 else 200006
         content_text_id = int(self.content_text_id) if isinstance(self.content_text_id, int) and self.content_text_id >= 0 else -1
@@ -695,7 +829,14 @@ class MemTServerEngine:
             return _sample_next(logits_1d, temperature, top_p, recent_tokens=recent, rep_penalty=rp)
 
         t_pre0 = time.perf_counter()
-        cache = make_prompt_cache(self.rt.model)
+        cached_obj, prefix_len = self._select_prefix_cache(id_list, mem_start_pos, allow_memt_read)
+        if cached_obj is not None and prefix_len > 0:
+            cache = cached_obj
+            self.kv_cache_hits += 1
+            self.kv_cache_tokens_saved += prefix_len
+        else:
+            cache = make_prompt_cache(self.rt.model)
+            prefix_len = 0
         self.rt._states = self.states
         out_tokens: List[int] = []
         text_tokens: List[int] = []
@@ -707,16 +848,28 @@ class MemTServerEngine:
         phase = "decide" if (has_tools or allow_thinking) else "text"
         prefill_sec = 0.0
         t_gen0 = 0.0
+        completed_cleanly = False
         try:
             logits = self._prefill_chunked(
                 ids,
+                id_list,
                 cache,
                 chunk_size=256,
                 on_chunk=on_prefill_chunk,
                 mem_start_pos=mem_start_pos,
                 allow_memt_read=allow_memt_read,
+                prefix_len=prefix_len,
             )
             prefill_sec = time.perf_counter() - t_pre0
+            # Snapshot pre-decode prompt cache (handles clients that strip thinking or reformat tool JSON!)
+            if self.enable_kv_cache and 64 <= prompt_tokens <= 48000:
+                self._pre_decode_cache = {
+                    "ids": id_list,
+                    "memt_read": allow_memt_read,
+                    "memt_ver": self._memt_state_ver,
+                    "mem_start_pos": mem_start_pos,
+                    "cache": _clone_cache(cache),
+                }
             next_tok = _sample_guarded(logits[0, -1], phase, text_tokens)
             t_gen0 = time.perf_counter()
             for _ in range(max_tokens):
@@ -838,8 +991,17 @@ class MemTServerEngine:
                 rem = self.tok.decode(text_tokens, skip_special_tokens=True)[len(emitted_text) :]
                 if rem:
                     yield ("text", rem)
+            completed_cleanly = True
         finally:
             self.rt._mode = None
+            if completed_cleanly and self.enable_kv_cache and (prompt_tokens + len(out_tokens)) <= 48000:
+                self._live_cache = {
+                    "ids": id_list + out_tokens,
+                    "memt_read": allow_memt_read,
+                    "memt_ver": self._memt_state_ver,
+                    "mem_start_pos": mem_start_pos,
+                    "cache": cache,
+                }
             mx.clear_cache()
 
         if tool_calls:
@@ -848,8 +1010,8 @@ class MemTServerEngine:
         dt = max(1e-6, time.perf_counter() - t_gen0) if t_gen0 else 1e-6
         tps = len(out_tokens) / dt
         print(
-            f"[GEN] prompt={prompt_tokens} (prefill={prefill_sec:.1f}s) comp={len(out_tokens)} "
-            f"({tps:.1f} tok/s) tool_calls={len(tool_calls)}",
+            f"[GEN] prompt={prompt_tokens} (cached={prefix_len}, prefill={prefill_sec:.2f}s) "
+            f"comp={len(out_tokens)} ({tps:.1f} tok/s) tool_calls={len(tool_calls)}",
             flush=True,
         )
         yield (
@@ -859,6 +1021,7 @@ class MemTServerEngine:
                     "prompt_tokens": prompt_tokens,
                     "completion_tokens": len(out_tokens),
                     "total_tokens": prompt_tokens + len(out_tokens),
+                    "prompt_tokens_details": {"cached_tokens": prefix_len},
                 },
                 "finish_reason": "tool_calls" if tool_calls else "stop",
                 "tps": tps,
@@ -1313,6 +1476,7 @@ def main() -> None:
     parser.add_argument("--auto-sleep-every", type=int, default=8, help="Auto-Sleep after N new facts")
     parser.add_argument("--idle-sleep-sec", type=int, default=240, help="Auto-Sleep after idle seconds (0=off)")
     parser.add_argument("--no-auto-remember", action="store_true")
+    parser.add_argument("--no-kv-cache", action="store_true", help="Disable exact-prefix KV+Conv cache reuse")
     args = parser.parse_args()
 
     memt_path = resolve_memt_weights(args.memt)
@@ -1325,6 +1489,7 @@ def main() -> None:
         auto_remember=not args.no_auto_remember,
         wg_threshold=args.wg_threshold,
         auto_sleep_every=args.auto_sleep_every,
+        enable_kv_cache=not args.no_kv_cache,
     )
     server = ReusableHTTPServer((args.host, args.port), make_handler(engine))
     server.timeout = 5.0
