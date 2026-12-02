@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inkling2-mini-memt"
-version = "0.3.0"
+version = "0.4.0"
 description = "Persistent, self-organizing external memory (MemT + Sleep Consolidation) for Inkling-2-Mini (26.4B Looped MoE) running on 24GB Apple Silicon Macs via MLX"
 readme = "README.md"
 license = { text = "Apache-2.0" }

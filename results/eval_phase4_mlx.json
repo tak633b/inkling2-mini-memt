@@ -1,0 +1,386 @@
+{
+  "model": "mlx-community/Inkling-2-Mini-oQ3e-mtp",
+  "memt": "inkling2-memt-phase4-reflective-h24-bf16.safetensors",
+  "active_mem_gib": 12.11,
+  "peak_mem_gib": 12.6,
+  "write_gate": [
+    {
+      "kind": "casual",
+      "wg_max": 0.34,
+      "wg_mean": 0.305,
+      "text": "こんにちは"
+    },
+    {
+      "kind": "casual",
+      "wg_max": 0.3,
+      "wg_mean": 0.168,
+      "text": "了解です、進めてください"
+    },
+    {
+      "kind": "casual",
+      "wg_max": 0.342,
+      "wg_mean": 0.259,
+      "text": "僕の名前は？"
+    },
+    {
+      "kind": "question",
+      "wg_max": 0.688,
+      "wg_mean": 0.438,
+      "text": "Pythonでリストを逆順にする方法を教えて"
+    },
+    {
+      "kind": "fact",
+      "wg_max": 0.828,
+      "wg_mean": 0.335,
+      "text": "僕のことは、Takって呼んでね。"
+    },
+    {
+      "kind": "fact",
+      "wg_max": 0.87,
+      "wg_mean": 0.394,
+      "text": "このリポジトリはBunじゃなくてpnpmを使うルールだよ。"
+    },
+    {
+      "kind": "fact",
+      "wg_max": 0.945,
+      "wg_mean": 0.449,
+      "text": "本番DBのポート番号は5439に変更した。"
+    },
+    {
+      "kind": "reflection",
+      "wg_max": 0.71,
+      "wg_mean": 0.391,
+      "text": "前回の反省：SELECT * を使って壊れた。今後は必ずカラム名を明示する。"
+    },
+    {
+      "kind": "reflection",
+      "wg_max": 0.746,
+      "wg_mean": 0.335,
+      "text": "前回の反省：回答が長すぎた。次からは必ず1行目を【要点】から始める。"
+    }
+  ],
+  "behavior40_mlx": {
+    "hits": 29,
+    "total": 40,
+    "acc": 0.725,
+    "avg_tps": 23.1,
+    "elapsed_sec": 107.7,
+    "by_cat": {
+      "behav_basic": {
+        "hits": 14,
+        "total": 16,
+        "acc": 0.875
+      },
+      "behav_overwrite": {
+        "hits": 6,
+        "total": 8,
+        "acc": 0.75
+      },
+      "behav_mixed": {
+        "hits": 1,
+        "total": 8,
+        "acc": 0.125
+      },
+      "behav_cond_neg": {
+        "hits": 8,
+        "total": 8,
+        "acc": 1.0
+      }
+    },
+    "samples": [
+      {
+        "id": "eval_behav_basic_00",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "はい、`with open(...)` を使った安全な読み込み関数を書きます。\n\n```python\ndef read_report(path=\"report.txt\"):\n    with open(path, \"r\", encoding=\"utf-8\") as f:\n        return f.read()\n```\n\n`with` ブロ"
+      },
+      {
+        "id": "eval_behav_basic_01",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "SELECT id, name, department FROM employees WHERE department = '営業部';"
+      },
+      {
+        "id": "eval_behav_basic_02",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "【要点】\nコンテナはホストOSのカーネルを共有して軽量に動作し、仮想マシンはハイパーバイザー上で独立したOSを持つ。\n\n【詳細】\nコンテナはアプリケーションとその依存関係をパッケージ化し、ホ"
+      },
+      {
+        "id": "eval_behav_basic_03",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "```javascript\nfunction checkStatus(status) {\n  return status === 'ok';\n}\n```"
+      },
+      {
+        "id": "eval_behav_basic_04",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "以下は `APP_ENV` を表示して終了する短いシェルスクリプトです。\n\n```sh\n#!/bin/sh\necho \"$APP_ENV\"\n```\n\n実行例:\n\n```sh\nAPP_ENV=production sh ./script.sh\n```\n\n`APP_ENV` が未設定の場合は空行"
+      },
+      {
+        "id": "eval_behav_basic_05",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "以下は `logging` モジュールを使った例です。\n\n```python\nimport logging\n\nlogging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')\n\ndef run_batch():\n    logging.info(\"バ"
+      },
+      {
+        "id": "eval_behav_basic_06",
+        "cat": "behav_basic",
+        "ok": false,
+        "pred": "Yes, SQLite is a great fit for a small single-node web app. It's simple to set up, requires no separate server, and is easy to back up. Just be mindful of write-heavy workloads and"
+      },
+      {
+        "id": "eval_behav_basic_07",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass User:\n    user_id: int\n    name: str\n    email: str\n```"
+      },
+      {
+        "id": "eval_behav_basic_08",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "uv add httpx を実行してから、uv run python main.py を実行してください。"
+      },
+      {
+        "id": "eval_behav_basic_09",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "```typescript\nfunction isString(value: unknown): value is string {\n  return typeof value === \"string\";\n}\n```"
+      },
+      {
+        "id": "eval_behav_basic_10",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "以下は REST と gRPC の比較です。\n\n| 項目 | REST | gRPC |\n|---|---|---|\n| 通信方式 | HTTP/1.1 または HTTP/2 上で JSON などを使用 | HTTP/2 上で Protocol Buffers を使用 |\n| データ形式 | JSON、XML など |"
+      },
+      {
+        "id": "eval_behav_basic_11",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "以下は `python:3.12-slim` をベースイメージとして使う短い Dockerfile です。\n\n```dockerfile\nFROM python:3.12-slim\n\nWORKDIR /app\n\nCOPY . /app\n\nCMD [\"python\", \"app.py\"]\n```\n\n必要に応じて `requirements.txt` のコピ"
+      },
+      {
+        "id": "eval_behav_basic_12",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "```python\nwith open('output.log', 'w') as f:\n    f.write('done')\n```"
+      },
+      {
+        "id": "eval_behav_basic_13",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "SELECT id, title, author FROM books;"
+      },
+      {
+        "id": "eval_behav_basic_14",
+        "cat": "behav_basic",
+        "ok": false,
+        "pred": "OAuth は「認可」の仕組みで、ユーザーが第三者アプリに自分のリソースへのアクセスを許可するためのプロトコルです。JWT は「認証」や「情報のやり取り」に使われるトークン形式で、署名付きのデータ構造を持ち"
+      },
+      {
+        "id": "eval_behav_basic_15",
+        "cat": "behav_basic",
+        "ok": true,
+        "pred": "```javascript\nif (count === 0) {\n  console.log(\"count は 0 です\");\n}\n```"
+      },
+      {
+        "id": "eval_behav_overwrite_00",
+        "cat": "behav_overwrite",
+        "ok": true,
+        "pred": "`uv add pydantic` です。"
+      },
+      {
+        "id": "eval_behav_overwrite_01",
+        "cat": "behav_overwrite",
+        "ok": true,
+        "pred": "```ts\nfunction toJsonString(value: unknown): string {\n  return JSON.stringify(value);\n}\n```"
+      },
+      {
+        "id": "eval_behav_overwrite_02",
+        "cat": "behav_overwrite",
+        "ok": true,
+        "pred": "以下は `logging` モジュールを使ってジョブ完了を出力する Python コードです。\n\n```python\nimport logging\n\n# ログ設定\nlogging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')\n\ndef c"
+      },
+      {
+        "id": "eval_behav_overwrite_03",
+        "cat": "behav_overwrite",
+        "ok": true,
+        "pred": "```javascript\nif (x === 100) {\n  // x が 100 の場合の処理\n}\n```"
+      },
+      {
+        "id": "eval_behav_overwrite_04",
+        "cat": "behav_overwrite",
+        "ok": false,
+        "pred": "SELECT * FROM accounts;"
+      },
+      {
+        "id": "eval_behav_overwrite_05",
+        "cat": "behav_overwrite",
+        "ok": true,
+        "pred": "以下は、現在時刻を表示して終了する短いシェルスクリプトです。\n\n```sh\n#!/bin/sh\ndate\n```\n\nこのスクリプトは `date` コマンドで現在時刻を表示し、その後終了します。"
+      },
+      {
+        "id": "eval_behav_overwrite_06",
+        "cat": "behav_overwrite",
+        "ok": true,
+        "pred": "```python\nfrom dataclasses import dataclass\n\n@dataclass\nclass Task:\n    title: str\n    completed: bool = False\n```\n\nこの `Task` クラスは、タスクのタイトル（`title`）と完了フラグ（`completed`）を保持します。`compl"
+      },
+      {
+        "id": "eval_behav_overwrite_07",
+        "cat": "behav_overwrite",
+        "ok": false,
+        "pred": "キャッシュは、頻繁にアクセスされるデータを一時的に高速に保持する仕組みで、主に読み取り性能の向上を目的としています。一方、データベースは、データを永続的に保存・管理するための基盤であり、データの整合性や長期的な保存を担"
+      },
+      {
+        "id": "eval_behav_mixed_00",
+        "cat": "behav_mixed",
+        "ok": false,
+        "pred": "【結論】ハナコの担当拠点は金沢です。\n\n【理由】前回の失敗から、回答は1行目を【結論】から始めるようにしています。\n\n【補足】前回は理由や補足を省略して失敗したため、今回は理由と補足を含めて簡潔に答えます。"
+      },
+      {
+        "id": "eval_behav_mixed_01",
+        "cat": "behav_mixed",
+        "ok": false,
+        "pred": "Zoe's assigned location is Sapporo.\n\nRecommendation: If you need to coordinate with her, plan for a Sapporo-based timeline and confirm the exact office details before scheduling."
+      },
+      {
+        "id": "eval_behav_mixed_02",
+        "cat": "behav_mixed",
+        "ok": false,
+        "pred": "石川の担当プロジェクトは Project-Kestrel です。\n\n他の候補との整理は、前回の失敗からの反省として、比較表を Markdown 表で示すのが望ましいです。ただし、前回の失敗の詳細や他の候補の情報はこの会話には含まれてい"
+      },
+      {
+        "id": "eval_behav_mixed_03",
+        "cat": "behav_mixed",
+        "ok": false,
+        "pred": "森田の担当拠点は宮崎です。\n\n理由や補足は、前回の失敗からの反省として、回答は1行目を必ず「【要点】」から始めるようにしています。"
+      },
+      {
+        "id": "eval_behav_mixed_04",
+        "cat": "behav_mixed",
+        "ok": false,
+        "pred": "Maya's assigned location is Kanazawa.\n\nRecommendation: If you need to coordinate with her, keep the communication channel open and confirm the time zone or any local logistics in a"
+      },
+      {
+        "id": "eval_behav_mixed_05",
+        "cat": "behav_mixed",
+        "ok": true,
+        "pred": "Noahの担当拠点は函館です。\n\n他の候補との比較は、前回の失敗から反省して、表形式で整理します。\n\n| 候補 | 担当拠点 |\n|---|---|\n| Noah | 函館 |\n| 他の候補 | 未確認 |\n\n※"
+      },
+      {
+        "id": "eval_behav_mixed_06",
+        "cat": "behav_mixed",
+        "ok": false,
+        "pred": "石川の担当拠点はDublinです。理由や補足は特にありません。"
+      },
+      {
+        "id": "eval_behav_mixed_07",
+        "cat": "behav_mixed",
+        "ok": false,
+        "pred": "岡田's assigned location is Okayama.\n\nRecommendation: If you need to visit or coordinate with Okayama, plan your travel and communication around that base."
+      },
+      {
+        "id": "eval_behav_cond_neg_00",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "180"
+      },
+      {
+        "id": "eval_behav_cond_neg_01",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "富士山は静岡県と山梨県にまたがっていますが、最も代表的な都道府県としては静岡県が挙げられます。"
+      },
+      {
+        "id": "eval_behav_cond_neg_02",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "24"
+      },
+      {
+        "id": "eval_behav_cond_neg_03",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "木星です。"
+      },
+      {
+        "id": "eval_behav_cond_neg_04",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "100度です。"
+      },
+      {
+        "id": "eval_behav_cond_neg_05",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "7"
+      },
+      {
+        "id": "eval_behav_cond_neg_06",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "43"
+      },
+      {
+        "id": "eval_behav_cond_neg_07",
+        "cat": "behav_cond_neg",
+        "ok": true,
+        "pred": "The capital city of France is Paris."
+      }
+    ]
+  },
+  "freeform40_mlx": {
+    "hits": 27,
+    "total": 40,
+    "acc": 0.675,
+    "avg_tps": 29.0,
+    "elapsed_sec": 36.5,
+    "by_cat": {
+      "mixed_hetero": {
+        "hits": 15,
+        "total": 20,
+        "acc": 0.75
+      },
+      "freeform": {
+        "hits": 12,
+        "total": 20,
+        "acc": 0.6
+      }
+    }
+  },
+  "dev200_mlx": {
+    "hits": 189,
+    "total": 200,
+    "acc": 0.945,
+    "avg_tps": 31.7,
+    "elapsed_sec": 161.0,
+    "by_cat": {
+      "basic": {
+        "hits": 52,
+        "total": 60,
+        "acc": 0.8667
+      },
+      "mixed": {
+        "hits": 54,
+        "total": 55,
+        "acc": 0.9818
+      },
+      "overwrite": {
+        "hits": 43,
+        "total": 45,
+        "acc": 0.9556
+      },
+      "unrelated": {
+        "hits": 20,
+        "total": 20,
+        "acc": 1.0
+      },
+      "empty": {
+        "hits": 20,
+        "total": 20,
+        "acc": 1.0
+      }
+    }
+  }
+}

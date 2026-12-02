@@ -430,6 +430,122 @@ class InklingMemTMLXRuntime:
         )
         return fresh_states, consolidated
 
+    def reflect_on_friction(
+        self,
+        friction_events: List[str],
+        existing_lessons: Optional[List[str]] = None,
+        dialogue: Optional[List[Tuple[str, str]]] = None,
+        max_lessons: int = 8,
+    ) -> List[str]:
+        """Self-reflective Sleep critique (Phase 4): distills abstract behavioral lessons from
+        online struggles/friction WITHOUT needing ground-truth answers.
+        """
+        existing = [ln.lstrip("-・ ").strip() for ln in (existing_lessons or []) if ln.strip()]
+        frictions = [f.strip() for f in friction_events if f.strip()]
+        sections: List[str] = []
+        if existing:
+            sections.append("【これまでの教訓（既存）】\n" + "\n".join(f"- {ln}" for ln in existing))
+        if frictions:
+            sections.append("【直近のつまずき・失敗・指摘ログ】\n" + "\n".join(f"- {f}" for f in frictions[-12:]))
+        if dialogue and not frictions:
+            conv_lines = [f"{role}: {txt}" for role, txt in dialogue[-12:] if txt.strip()]
+            if conv_lines:
+                sections.append("【直近の会話ログ】\n" + "\n".join(conv_lines))
+        if not sections:
+            return existing
+        source_text = "\n\n".join(sections)
+        prompt = (
+            "あなたは過去の経験を睡眠中に振り返って成長するAIです。\n"
+            "以下の既存教訓と直近のつまずき・失敗ログから、「何がうまくいかなかったか → 次からはどう振る舞うべきか」を"
+            "抽象化し、別のセッション・別タスクでも活かせる行動方針・教訓だけを簡潔な箇条書きに統合してください。\n"
+            "ルール：\n"
+            "- 各行は必ず「- 教訓（領域）：具体的な行動方針」の形式で1行にする\n"
+            "- 重複や古い教訓は最新の教訓に上書き統合し、全体で最大"
+            f"{max_lessons}行以内に収める\n"
+            "- 一時的なファイル名やエラー全文は捨て、汎用的な知恵だけ残す\n"
+            "- 残すべき教訓が1つも無い場合のみ `NONE` の4文字だけを出力する\n\n"
+            f"{source_text}"
+        )
+        out, _ = self.generate_with_memory(prompt, states={}, max_new_tokens=280)
+        cleaned = out.strip()
+        if not cleaned or cleaned.upper().strip("` ") == "NONE":
+            return [] if not existing else existing
+        lessons: List[str] = []
+        for ln in cleaned.splitlines():
+            s = ln.lstrip("-・* ").strip()
+            if not s or s.upper() == "NONE":
+                continue
+            lessons.append(s)
+        return lessons[:max_lessons]
+
+    def reflective_sleep_consolidate(
+        self,
+        facts: List[str],
+        lessons: Optional[List[str]] = None,
+        friction_events: Optional[List[str]] = None,
+        dialogue: Optional[List[Tuple[str, str]]] = None,
+        sleep_passes: int = 2,
+        max_head_norm: float = 64.0,
+    ) -> Tuple[Dict[str, mx.array], List[str], List[str], str]:
+        """Dual-Channel Reflective Sleep Consolidation (Phase 4):
+
+        Channel 1 (Episodic):   Deduplicates & reconciles user facts ('- 項目：値').
+        Channel 2 (Reflective): Self-critiques friction/failures into abstract behavioral lessons ('- 教訓：〜').
+        Joint Soft Reset:       Rebuilds the 12.58 MB MemT state cleanly with 2-pass Sleep Commit
+                                so raw failure logs can be discarded while distilled wisdom persists.
+        """
+        # Channel 1: Episodic facts
+        fact_lines: List[str] = []
+        fact_sections: List[str] = []
+        raw_notes = "\n".join(f"- {f}" for f in facts if f.strip())
+        if raw_notes:
+            fact_sections.append(f"【既存の記憶メモ】\n{raw_notes}")
+        if dialogue:
+            conv_lines = [f"{role}: {txt}" for role, txt in dialogue if txt.strip()]
+            if conv_lines:
+                fact_sections.append("【直近の会話ログ】\n" + "\n".join(conv_lines))
+        if fact_sections:
+            fact_prompt = (
+                "以下の既存メモと会話ログから、覚えておくべき最新の事実（ユーザーの名前・呼び方・好み・予定・"
+                "プロジェクト名・環境構成など）だけを簡潔な箇条書きに統合・整理してください。"
+                "上書きされた古い情報や単なる挨拶・コマンド実行ログは省き、各項目を主語と値が明確になるように"
+                "「- 項目：値」の形式で1行ずつ書いてください。残すべき事実が無ければ `NONE` だけ出力してください。\n\n"
+                + "\n\n".join(fact_sections)
+            )
+            cons_facts, _ = self.generate_with_memory(fact_prompt, states={}, max_new_tokens=280)
+            cf = cons_facts.strip()
+            if cf and cf.upper().strip("` ") != "NONE":
+                fact_lines = [ln.lstrip("-・* ").strip() for ln in cf.splitlines() if ln.strip() and ln.strip().upper() != "NONE"]
+            elif raw_notes and not cf:
+                fact_lines = [f.strip() for f in facts if f.strip()]
+
+        # Channel 2: Reflective behavioral lessons (self-critique on friction / session)
+        lesson_lines = list(lessons or [])
+        if friction_events or dialogue or lesson_lines:
+            lesson_lines = self.reflect_on_friction(
+                friction_events=friction_events or [],
+                existing_lessons=lesson_lines,
+                dialogue=dialogue,
+            )
+
+        # Joint Soft Reset + 2-pass Sleep Commit into 12.58 MB MemT state
+        joint_blocks: List[str] = []
+        if fact_lines:
+            joint_blocks.append("\n".join(f"- {f}" for f in fact_lines))
+        if lesson_lines:
+            joint_blocks.append("\n".join(f"- {l}" for l in lesson_lines))
+        joint_text = "\n".join(joint_blocks).strip()
+        if not joint_text:
+            return {}, [], [], ""
+
+        fresh_states = self.commit_text(
+            joint_text,
+            prev_states=None,
+            sleep_passes=sleep_passes,
+            max_head_norm=max_head_norm,
+        )
+        return fresh_states, fact_lines, lesson_lines, joint_text
+
     def score_write_gate(self, text: str) -> Tuple[float, float]:
         """Stage-1 pure MemT neural gate probe (arXiv:2604.06169): returns (wg_max, wg_mean) over text tokens."""
         t = text.strip()

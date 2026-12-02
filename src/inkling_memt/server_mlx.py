@@ -109,7 +109,20 @@ def _detect_tool_loop(messages: List[Dict[str, Any]]) -> Tuple[int, str]:
 
 def _extract_dialogue_for_sleep(messages: List[Dict[str, Any]]) -> List[Tuple[str, str]]:
     """Extract clean (role, text) turns from current session messages for Sleep Dreaming consolidation."""
-    cmd_prefixes = ("#mem", "#status", "#sleep", "#reset", "#remember", "!mem", "!sleep", "!reset", "!remember", "/")
+    cmd_prefixes = (
+        "#mem",
+        "#status",
+        "#sleep",
+        "#reflect",
+        "#reset",
+        "#remember",
+        "!mem",
+        "!sleep",
+        "!reflect",
+        "!reset",
+        "!remember",
+        "/",
+    )
     out: List[Tuple[str, str]] = []
     for m in messages:
         role = m.get("role")
@@ -120,16 +133,100 @@ def _extract_dialogue_for_sleep(messages: List[Dict[str, Any]]) -> List[Tuple[st
             continue
         if role == "user" and (
             txt.startswith(cmd_prefixes)
-            or txt in ("記憶確認", "メモリ確認", "記憶を整理して", "スリープして", "記憶をリセットして", "メモリをリセットして")
+            or txt
+            in (
+                "記憶確認",
+                "メモリ確認",
+                "記憶を整理して",
+                "スリープして",
+                "反省して",
+                "振り返って",
+                "記憶をリセットして",
+                "メモリをリセットして",
+            )
         ):
             continue
-        if role == "assistant" and txt.startswith(("MemT Status:", "Sleep Dreaming ", "MemT 永続記憶")):
+        if role == "assistant" and txt.startswith(("MemT Status:", "Sleep Dreaming ", "Reflective Sleep ", "MemT 永続記憶")):
             continue
         # Trim very long turns (e.g. code dumps) so Sleep Dreaming stays fast & sharp
         if len(txt) > 400:
             txt = txt[:400] + "..."
         out.append(("ユーザー" if role == "user" else "アシスタント", txt))
     return out[-24:]
+
+
+_TOOL_ERR_CUES = (
+    "Command exited with code",
+    "Traceback (most recent call last)",
+    "SyntaxError:",
+    "TypeError:",
+    "NameError:",
+    "ModuleNotFoundError:",
+    "ENOENT",
+    "Permission denied",
+    "command not found",
+    "ERROR:",
+    "FAILED",
+)
+
+_USER_FRICTION_CUES = (
+    "違う",
+    "ちがう",
+    "そうじゃな",
+    "じゃなくて",
+    "動かない",
+    "エラー",
+    "失敗",
+    "止まっちゃ",
+    "進まない",
+    "ループ",
+    "長すぎ",
+    "もっと簡潔",
+    "やり直",
+    "間違って",
+    "doesn't work",
+    "not working",
+    "failed",
+    "too long",
+    "wrong",
+    "stuck",
+)
+
+
+def _detect_friction_signals(
+    messages: List[Dict[str, Any]],
+    loop_cnt: int,
+    loop_sig: str,
+    last_user: str,
+) -> List[str]:
+    """Zero-latency online friction detector for Reflective Sleep (Phase 4).
+
+    Captures tool failures, loop-breaker activations, and user pushback/corrections
+    without requiring ground-truth answers. Raw entries are discarded after Sleep.
+    """
+    events: List[str] = []
+    if loop_cnt >= 2 and loop_sig:
+        events.append(f"ツールループ({loop_cnt}回): {loop_sig[:120]}")
+
+    if messages and messages[-1].get("role") == "tool":
+        t_txt = _extract_text(messages[-1].get("content", "")).strip()
+        if any(cue in t_txt for cue in _TOOL_ERR_CUES):
+            t_name = str(messages[-1].get("name") or "tool")
+            snippet = " ".join(ln.strip() for ln in t_txt.splitlines()[:4])[:180]
+            events.append(f"ツール失敗({t_name}): {snippet}")
+    elif last_user and len(last_user) <= 400:
+        low = last_user.lower()
+        if any(cue in low or cue in last_user for cue in _USER_FRICTION_CUES):
+            prev_asst = ""
+            for m in reversed(messages[:-1]):
+                if m.get("role") == "assistant":
+                    prev_asst = _extract_text(m.get("content", "")).strip()[:120]
+                    break
+            note = f"ユーザー指摘: {last_user[:160]}"
+            if prev_asst:
+                note += f" (直前応答: {prev_asst})"
+            events.append(note)
+    return events
 
 
 def _extract_text(content: Any) -> str:
@@ -275,12 +372,14 @@ class MemTServerEngine:
         self.lock = threading.Lock()
         self.state_path = Path(state_path)
         self.notes_path = Path(str(state_path) + ".notes.json")
+        self.lessons_path = Path(str(state_path) + ".lessons.json")
         self.sleep_passes = sleep_passes
         self.max_head_norm = max_head_norm
         self.auto_remember = auto_remember
         self.wg_threshold = wg_threshold
         self.auto_sleep_every = auto_sleep_every
         self.dirty_adds = 0
+        self.friction_buffer: List[str] = []
         self.last_activity = time.time()
         self.last_wg_max = 0.0
         self.last_wg_action = "none"
@@ -299,6 +398,11 @@ class MemTServerEngine:
             if self.notes_path.exists()
             else []
         )
+        self.lessons: List[str] = (
+            json.loads(self.lessons_path.read_text(encoding="utf-8"))
+            if self.lessons_path.exists()
+            else []
+        )
 
         self.end_msg_id = self.tok.convert_tokens_to_ids("<|end_message|>")
         self.end_samp_id = self.tok.convert_tokens_to_ids("<|content_model_end_sampling|>")
@@ -308,7 +412,8 @@ class MemTServerEngine:
         self.model_msg_id = self.tok.convert_tokens_to_ids("<|message_model|>")
         print(
             f"[SERVER] Ready in {time.perf_counter() - t0:.1f}s | active={mx.get_active_memory()/2**30:.2f} GiB | "
-            f"loaded_state={bool(self.states)} ({len(self.notes)} notes) | sleep_passes={sleep_passes}",
+            f"loaded_state={bool(self.states)} ({len(self.notes)} notes, {len(self.lessons)} lessons) | "
+            f"sleep_passes={sleep_passes}",
             flush=True,
         )
 
@@ -319,6 +424,16 @@ class MemTServerEngine:
         elif self.state_path.exists():
             self.state_path.unlink()
         self.notes_path.write_text(json.dumps(self.notes, ensure_ascii=False, indent=2), encoding="utf-8")
+        self.lessons_path.write_text(json.dumps(self.lessons, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def record_friction(self, events: List[str]) -> None:
+        for ev in events:
+            s = ev.strip()
+            if s and (not self.friction_buffer or self.friction_buffer[-1] != s):
+                self.friction_buffer.append(s)
+                print(f"[FRICTION BUFFER +1] ({len(self.friction_buffer)} pending) {s[:100]}", flush=True)
+        if len(self.friction_buffer) > 24:
+            self.friction_buffer = self.friction_buffer[-24:]
 
     def remember(self, text: str) -> Dict[str, Any]:
         t0 = time.perf_counter()
@@ -345,16 +460,21 @@ class MemTServerEngine:
 
     def sleep(self, messages: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
         dialogue = _extract_dialogue_for_sleep(messages) if messages else []
-        if not self.notes and not dialogue:
-            return {"ok": True, "consolidated": "", "notes_count": 0}
+        if not self.notes and not self.lessons and not self.friction_buffer and not dialogue:
+            return {"ok": True, "consolidated": "", "notes_count": 0, "lessons_count": 0, "lessons": []}
         t0 = time.perf_counter()
-        self.states, consolidated = self.rt.sleep_consolidate(
-            self.notes,
+        self.states, fact_lines, lesson_lines, consolidated = self.rt.reflective_sleep_consolidate(
+            facts=self.notes,
+            lessons=self.lessons,
+            friction_events=self.friction_buffer,
             dialogue=dialogue,
             sleep_passes=max(2, self.sleep_passes),
             max_head_norm=self.max_head_norm,
         )
-        self.notes = [ln.lstrip("-・ ").strip() for ln in consolidated.splitlines() if ln.strip()]
+        self.notes = fact_lines
+        self.lessons = lesson_lines
+        forgotten_frictions = len(self.friction_buffer)
+        self.friction_buffer = []  # Raw struggle logs are forgotten once distilled into MemT state!
         self.dirty_adds = 0
         self._persist()
         mx.clear_cache()
@@ -362,16 +482,21 @@ class MemTServerEngine:
             "ok": True,
             "consolidated": consolidated,
             "notes_count": len(self.notes),
+            "lessons_count": len(self.lessons),
+            "lessons": list(self.lessons),
+            "forgotten_frictions": forgotten_frictions,
             "elapsed_sec": round(time.perf_counter() - t0, 2),
         }
 
     def reset(self) -> Dict[str, Any]:
         self.states = {}
         self.notes = []
+        self.lessons = []
+        self.friction_buffer = []
         self.dirty_adds = 0
         self._persist()
         mx.clear_cache()
-        return {"ok": True, "notes_count": 0}
+        return {"ok": True, "notes_count": 0, "lessons_count": 0}
 
     def post_turn_memory_hook(self, user_text: str, assistant_text: str = "") -> None:
         """2-stage neural-gated post-response memory consolidation (ZERO regex triggers, ZERO user latency!).
@@ -439,6 +564,9 @@ class MemTServerEngine:
             "state_mb": round(sz_mb, 2),
             "notes_count": len(self.notes),
             "notes": self.notes[-20:],
+            "lessons_count": len(self.lessons),
+            "lessons": self.lessons[-12:],
+            "pending_friction": len(self.friction_buffer),
             "sleep_passes": self.sleep_passes,
             "wg_threshold": self.wg_threshold,
             "last_wg_max": self.last_wg_max,
@@ -855,7 +983,7 @@ def make_handler(engine: MemTServerEngine):
                 self._send_json(200, res)
                 return
 
-            if self.path == "/v1/memt/sleep":
+            if self.path in ("/v1/memt/sleep", "/v1/memt/reflect"):
                 with engine.lock:
                     res = engine.sleep()
                 self._send_json(200, res)
@@ -936,31 +1064,45 @@ def make_handler(engine: MemTServerEngine):
                     self._send_immediate_reply(reply, stream, model_name)
                     return
 
-                if last_user in ("#sleep", "!sleep", "/sleep", "記憶を整理して", "スリープして"):
+                if last_user in ("#sleep", "#reflect", "!sleep", "!reflect", "/sleep", "記憶を整理して", "スリープして", "反省して", "振り返って"):
                     res = engine.sleep(messages=messages[:-1])
+                    fact_block = "\n".join(f"- {n}" for n in engine.notes) or "(なし)"
+                    lesson_block = "\n".join(f"- {l}" for l in res.get("lessons", [])) or "(なし)"
                     reply = (
-                        f"Sleep Dreaming 記憶整理を完了しました（{res.get('elapsed_sec', 0)}s, "
-                        f"整理後 {res['notes_count']} 件）：\n{res.get('consolidated', '(空)')}"
+                        f"Reflective Sleep 記憶整理＆自己反省を完了しました（{res.get('elapsed_sec', 0)}s, "
+                        f"事実 {res['notes_count']} 件 / 教訓 {res.get('lessons_count', 0)} 件 / "
+                        f"消化したつまずきログ {res.get('forgotten_frictions', 0)} 件）：\n"
+                        f"【事実メモ】\n{fact_block}\n"
+                        f"【Sleep 反省・教訓】\n{lesson_block}"
                     )
                     self._send_immediate_reply(reply, stream, model_name)
                     return
 
                 if last_user in ("#reset", "!reset", "/reset", "記憶をリセットして", "メモリをリセットして"):
                     engine.reset()
-                    self._send_immediate_reply("MemT 永続記憶を初期化しました。", stream, model_name)
+                    self._send_immediate_reply("MemT 永続記憶（事実＋教訓）を初期化しました。", stream, model_name)
                     return
 
                 if last_user in ("#mem", "#status", "!mem", "!status", "/memstatus", "記憶確認", "メモリ確認"):
                     st = engine.status()
+                    fact_lines = "\n".join(f"- {n}" for n in st["notes"]) or "(なし)"
+                    lesson_lines = "\n".join(f"- {l}" for l in st.get("lessons", [])) or "(なし)"
                     reply = (
                         f"MemT Status: has_state={st['has_state']}, size={st['state_mb']} MB, "
-                        f"notes={st['notes_count']}, dirty={st['dirty_adds']}, "
+                        f"facts={st['notes_count']}, lessons={st.get('lessons_count', 0)}, "
+                        f"pending_friction={st.get('pending_friction', 0)}, dirty={st['dirty_adds']}, "
                         f"last_wg={st['last_wg_action']} (thr={st['wg_threshold']}), "
                         f"active_mem={st['active_mem_gib']} GiB\n"
-                        + "\n".join(f"- {n}" for n in st["notes"])
+                        f"【事実メモ】\n{fact_lines}\n"
+                        f"【Sleep 反省・教訓】\n{lesson_lines}"
                     )
                     self._send_immediate_reply(reply, stream, model_name)
                     return
+
+                # Capture zero-latency online friction signals (tool errors, loops, user pushback) for next Sleep!
+                frictions = _detect_friction_signals(messages, loop_cnt, loop_sig, last_user)
+                if frictions:
+                    engine.record_friction(frictions)
 
                 # 2) Generate with MemT readout active (immediate SSE headers + prefill keepalive + abort-on-disconnect!)
                 cid = f"chatcmpl-{uuid.uuid4().hex[:12]}"
@@ -1167,7 +1309,7 @@ def main() -> None:
     )
     parser.add_argument("--sleep-passes", type=int, default=2)
     parser.add_argument("--max-head-norm", type=float, default=64.0)
-    parser.add_argument("--wg-threshold", type=float, default=0.68, help="Stage-1 neural Write-Gate threshold")
+    parser.add_argument("--wg-threshold", type=float, default=0.70, help="Stage-1 neural Write-Gate threshold")
     parser.add_argument("--auto-sleep-every", type=int, default=8, help="Auto-Sleep after N new facts")
     parser.add_argument("--idle-sleep-sec", type=int, default=240, help="Auto-Sleep after idle seconds (0=off)")
     parser.add_argument("--no-auto-remember", action="store_true")
@@ -1196,15 +1338,20 @@ def main() -> None:
             server.handle_request()
             if (
                 args.idle_sleep_sec > 0
-                and engine.dirty_adds > 0
+                and (engine.dirty_adds > 0 or len(engine.friction_buffer) > 0)
                 and (time.time() - engine.last_activity) >= args.idle_sleep_sec
             ):
                 with engine.lock:
-                    if engine.dirty_adds > 0 and (time.time() - engine.last_activity) >= args.idle_sleep_sec:
+                    if (
+                        (engine.dirty_adds > 0 or len(engine.friction_buffer) > 0)
+                        and (time.time() - engine.last_activity) >= args.idle_sleep_sec
+                    ):
                         sres = engine.sleep()
                         engine.last_activity = time.time()
                         print(
-                            f"[AUTO-SLEEP IDLE] Consolidated to {sres['notes_count']} notes "
+                            f"[AUTO-SLEEP IDLE] Consolidated to {sres['notes_count']} facts & "
+                            f"{sres.get('lessons_count', 0)} lessons "
+                            f"(forgotten {sres.get('forgotten_frictions', 0)} frictions) "
                             f"in {sres.get('elapsed_sec', 0)}s",
                             flush=True,
                         )

@@ -6,7 +6,7 @@ from pathlib import Path
 
 DEFAULT_BASE_MODEL = "mlx-community/Inkling-2-Mini-oQ3e-mtp"
 DEFAULT_MEMT_REPO = "tak633b/inkling2-mini-memt"
-DEFAULT_MEMT_FILE = "inkling2-memt-phase3-sleep-h24-bf16.safetensors"
+DEFAULT_MEMT_FILE = "inkling2-memt-phase4-reflective-h24-bf16.safetensors"
 
 
 def default_state_path() -> Path:
